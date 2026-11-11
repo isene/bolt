@@ -21,6 +21,7 @@ DEFAULT REL
 %define SYS_WRITE       1
 %define SYS_OPEN        2
 %define SYS_CLOSE       3
+%define SYS_MKDIR       83
 %define SYS_FSTAT       5
 %define SYS_POLL        7
 %define SYS_MMAP        9
@@ -216,6 +217,8 @@ align 8
 x11_socket_prefix:      db "/tmp/.X11-unix/X", 0
 x11_socket_prefix_len   equ $ - x11_socket_prefix - 1
 default_lockrc_name:    db "/.lockrc", 0
+lock_mark_dir:          db "/.cache/screenlock", 0
+lock_mark_file:         db "/locked", 0
 logo_path_suffix:       db "/.cache/chasm-bolt/logo.rgba", 0
 logo_path_install:      db "/usr/local/share/bolt/logo.rgba", 0
 logo_dim_path_install:  db "/usr/local/share/bolt/logo.dim", 0
@@ -296,6 +299,7 @@ _start:
     test rax, rax
     jnz .die_no_display
 
+    call mark_locked                ; tell programs that hold secrets
     call load_keymap
     call create_lock_window
     call create_gcs
@@ -482,6 +486,43 @@ resolve_home:
     add rcx, 8
     jmp .rh_loop
 .rh_done:
+    ret
+
+; ----------------------------------------------------------------------------
+; mark_locked — write $HOME/.cache/screenlock/locked as the lock starts.
+; A program that holds secrets (gaze, its saved passwords) watches that
+; folder with inotify and lets go of them now. Best effort: with no HOME,
+; or a folder that cannot be made, the screen locks all the same.
+; Costs three system calls per lock.
+; ----------------------------------------------------------------------------
+mark_locked:
+    cmp byte [home_path], 0
+    je .ml_done
+    lea rdi, [tmp_buf]
+    lea rsi, [home_path]
+    call str_copy_ptr
+    mov rdi, rax
+    lea rsi, [lock_mark_dir]
+    call str_copy_ptr
+    push rax                        ; end of ".../screenlock"
+    mov rax, SYS_MKDIR
+    lea rdi, [tmp_buf]
+    mov esi, 0o700
+    syscall                         ; "it is there already" is fine
+    pop rdi
+    lea rsi, [lock_mark_file]
+    call str_copy
+    mov rax, SYS_OPEN
+    lea rdi, [tmp_buf]
+    mov esi, O_WRONLY | O_CREAT | 0x200     ; O_TRUNC
+    mov edx, 0o600
+    syscall
+    test rax, rax
+    js .ml_done
+    mov rdi, rax
+    mov rax, SYS_CLOSE
+    syscall
+.ml_done:
     ret
 
 ; ----------------------------------------------------------------------------
