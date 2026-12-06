@@ -1369,13 +1369,6 @@ render_frame:
     mov ecx, 2
     mov r8d, COL_ACCENT
     call draw_cstr
-    ; key hints, dim, after the title
-    mov edi, 200
-    mov esi, 4
-    lea rdx, [str_hints]
-    mov ecx, 2
-    mov r8d, COL_DIM
-    call draw_cstr
     ; date/clock/battery, right-aligned
     call build_footer
     lea rdi, [footer_buf]
@@ -1384,11 +1377,27 @@ render_frame:
     mov edi, [fb_w]
     sub edi, 16
     sub edi, eax
+    mov r12d, edi                       ; where the clock starts
     mov esi, 4
     lea rdx, [footer_buf]
     mov ecx, 2
     mov r8d, COL_TEXT
     call draw_cstr
+    ; key hints, dim, after the title, only when they end before the clock
+    ; (on a 1280-pixel screen they ran into it)
+    lea rdi, [str_hints]
+    call cstr_len
+    shl eax, 4
+    add eax, 200 + 16
+    cmp eax, r12d
+    jg  .rf_nohints
+    mov edi, 200
+    mov esi, 4
+    lea rdx, [str_hints]
+    mov ecx, 2
+    mov r8d, COL_DIM
+    call draw_cstr
+.rf_nohints:
 
     ; ---- bottom bar: full width, BOTBAR_H, dark ----
     xor edi, edi

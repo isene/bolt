@@ -157,7 +157,7 @@ keeps secrets in memory can watch that folder and drop them: the
 [gaze](https://github.com/isene/gaze) browser locks its passwords this
 way. Three system calls per lock, and nothing while the screen is open.
 
-## bolt-greet — the greeter (v0.1.17)
+## bolt-greet — the greeter (v0.1.18)
 
 A third binary: **bolt-greet**, a graphical session chooser that
 replaces the display manager. Pure asm like bolt, but it speaks no
@@ -167,7 +167,9 @@ via evdev. ~25 KB static ELF, zero dependencies.
 
 - Press `1`/`2`/`3` to launch: `1` tile on [frame](https://github.com/isene/frame),
   `2` tile on X, `3` i3 on X (safeguard)
-- `s` suspend, `p` power off, `Esc` exit to console
+- `s` suspend, `p` power off, `Esc` exit to console; the top bar lists these keys
+  when they fit beside the clock (v0.1.18: on a 1280-pixel screen
+  they ran into it)
 - Shows clock, date, battery; wallpaper from
   `/usr/local/share/chasm/greeter.bg`, a link to the login user's
   `~/.framebg` (same raw BGRX baked by `chasm-bg`). The greeter runs
